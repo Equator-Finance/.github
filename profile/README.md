@@ -2,8 +2,6 @@
 
 **A Decentralized B2B FX Forward Protocol Built on Stellar**
 
-> 🤖 **AI-Native Workflow:** This organization is integrated with Stellar's official AI tools (Raven MCP Server, Stellar Agent Skills, `llms.txt`). See the [AI Development Workflow Guide](AI_WORKFLOW.md).
-
 Equator Finance is a trust-minimized, institutional-grade marketplace for Non-Deliverable Forwards (NDFs). Built on Stellar's Soroban smart contract platform, Equator connects Emerging Market (EM) businesses with OTC liquidity desks to efficiently hedge against currency volatility.
 
 ---
@@ -160,3 +158,14 @@ equator-finance (GitHub Organization)
   * `stellar-wallet`: Wallet connection layer supporting Freighter, Albedo, and WalletConnect.
   * `anchor-widget`: Integration with Stellar SEP-24/31 anchors for local fiat on/off-ramping.
 * **Tech Stack:** Next.js (React), TypeScript, Tailwind CSS, Shadcn UI, `@stellar/stellar-sdk`, `@stellar/freighter-api`.
+
+---
+
+## 🤖 AI-Native Development Workflow
+
+Equator Finance is configured for an AI-native development workflow leveraging Stellar's official AI tooling suite:
+* **Raven MCP Server:** Remote context server (`https://raven.stellar.buzz`) configured in `.mcp.json`.
+* **Stellar Agent Skills:** Embedded skills in `.github/skills/` (`smart-contracts`, `dapp`, `data`, `standards`, `assets`).
+* **Documentation Context:** Structured developer documentation index at `https://developers.stellar.org/llms.txt`.
+
+For full setup instructions and IDE configuration, read the [AI Development Workflow Guide](AI_WORKFLOW.md).
