@@ -1,0 +1,9 @@
+# Sub-repositories managed independently
+equator-contracts/
+equator-backend/
+equator-frontend/
+
+# Local OS & Editor files
+.DS_Store
+.vscode/
+.idea/

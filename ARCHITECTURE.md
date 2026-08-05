@@ -9,7 +9,7 @@
 1. [System Overview & High-Level Architecture](#1-system-overview--high-level-architecture)
 2. [Technology Stack Specification](#2-technology-stack-specification)
 3. [Cross-Repository Interaction & Communication Protocols](#3-cross-repository-interaction--communication-protocols)
-4. [Phase 1 Architecture: Core NDF Escrow & Settlement Engine (MVP)](#4-phase-1-architecture-core-ndf-escrow--settlement-engine-mvp)
+4. [Phase 1 Architecture: Core NDF Escrow & Settlement Engine](#4-phase-1-architecture-core-ndf-escrow--settlement-engine)
 5. [Phase 2 Architecture: Yield Rehypothecation Engine (Capital Efficiency)](#5-phase-2-architecture-yield-rehypothecation-engine-capital-efficiency)
 6. [Phase 3 Architecture: Multi-Corridor & Platform Automation](#6-phase-3-architecture-multi-corridor--platform-automation)
 7. [Comprehensive Data Models & Schema Specifications](#7-comprehensive-data-models--schema-specifications)
@@ -71,7 +71,7 @@ graph TD
 | Component Layer | Repository | Primary Technologies | Key Libraries & Frameworks |
 | :--- | :--- | :--- | :--- |
 | **Smart Contracts** | `equator-contracts` | **Rust**, **Soroban SDK** | `soroban-sdk` v20+, `wasm32-unknown-unknown`, Cargo |
-| **Off-Chain Engine** | `equator-backend` | **Node.js (TypeScript)** / **Go** | Express/Fastify, **Prisma ORM**, **WebSockets (`ws`)**, `@stellar/stellar-sdk` |
+| **Off-Chain Engine** | `equator-backend` | **Node.js (TypeScript)**, **Express** (or **NestJS**) | Express/NestJS, **Prisma ORM**, **WebSockets (`ws`)**, `@stellar/stellar-sdk` |
 | **Database & Cache** | `equator-backend` | **PostgreSQL 15**, **Redis 7** | Docker Compose, Prisma Client |
 | **Web Frontend** | `equator-frontend` | **Next.js (React)**, **TypeScript** | **Tailwind CSS**, **Shadcn UI**, `@stellar/freighter-api`, Lucide Icons |
 | **Blockchain Infrastructure** | Stellar Network | **Soroban RPC**, **Horizon API** | Stellar Futurenet / Testnet / Mainnet |
@@ -121,7 +121,7 @@ sequenceDiagram
 
 ---
 
-## 4. Phase 1 Architecture: Core NDF Escrow & Settlement Engine (MVP)
+## 4. Phase 1 Architecture: Core NDF Escrow & Settlement Engine
 
 Phase 1 focuses on a **pure, trust-minimized USDC settlement engine**. It eliminates all third-party protocol dependencies, delivering a rock-solid bilateral contract.
 

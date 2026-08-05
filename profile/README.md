@@ -2,8 +2,6 @@
 
 **A Decentralized B2B FX Forward Protocol Built on Stellar**
 
-> 🏗️ **Master Architecture Specification:** For the complete multi-repo technical architecture, sequence diagrams, state machines, and data schemas, view the [Master Architecture Specification](ARCHITECTURE.md).
-
 Equator Finance is a trust-minimized, institutional-grade marketplace for Non-Deliverable Forwards (NDFs). Built on Stellar's Soroban smart contract platform, Equator connects Emerging Market (EM) businesses with OTC liquidity desks to efficiently hedge against currency volatility.
 
 ---
@@ -89,13 +87,15 @@ sequenceDiagram
     Equator->>Desk: 14. Disburse Net P&L + Margin + Yield Share
 ```
 
+> 📖 **Master Architecture Specification:** For the deep-dive multi-repo technical architecture, sequence diagrams, state machines, and data schemas across all phases, see the [Master Architecture Specification](ARCHITECTURE.md).
+
 ---
 
 ## 🚀 Development Phases
 
 Equator Finance is built in modular, de-risked technical phases.
 
-### Phase 1: Core NDF Escrow MVP (Trust-minimized USDC Settlement)
+### Phase 1: Core NDF Escrow & Settlement Engine
 * **Goal:** Deliver a rock-solid bilateral NDF engine settling strictly in USDC, without third-party composability risk.
 * **Deliverables:**
   * **Soroban Escrow Contract:** Rust-based contract managing RFQs, dual-sided USDC collateral locking, time-locked maturities, and automated settlement.
@@ -128,8 +128,8 @@ To ensure strict **Separation of Concerns**, security, and independent deploymen
 ```
 equator-finance (GitHub Organization)
 ├── 📦 equator-contracts  (Rust / Soroban Smart Contracts)
-├── 📦 equator-frontend   (Next.js / TypeScript Frontend UI)
-└── 📦 equator-backend    (Node.js / Go Off-Chain Engine & Indexer)
+├── 📦 equator-frontend   (Next.js / TypeScript / Tailwind CSS Frontend UI)
+└── 📦 equator-backend    (Node.js / Express / TypeScript Off-Chain Engine & Indexer)
 ```
 
 ### 1. [`equator-contracts`](https://github.com/Equator-Finance/equator-contracts) (Smart Contract Core)
@@ -148,7 +148,7 @@ equator-finance (GitHub Organization)
   * `indexer`: Event listener monitoring Soroban RPC for contract state changes, maturity dates, and margin calls.
   * `notifications`: Alerting service (email/Telegram/push) for CFOs regarding margin calls and settlement events.
   * `kyc-gateway`: Compliance middleware hooks (Sumsub/Persona) for institutional onboarding.
-* **Tech Stack:** Node.js (TypeScript) or Go, PostgreSQL, Redis, Soroban RPC Client.
+* **Tech Stack:** Node.js, Express (or NestJS), TypeScript, PostgreSQL (Prisma), Redis, Soroban RPC Client.
 
 ### 3. [`equator-frontend`](https://github.com/Equator-Finance/equator-frontend) (Web Frontend Application)
 * **Responsibility:** User interfaces tailored for both Corporate Importers and OTC Market Makers.
