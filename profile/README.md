@@ -129,7 +129,7 @@ To ensure strict **Separation of Concerns**, security, and independent deploymen
 equator-finance (GitHub Organization)
 ├── 📦 equator-contracts  (Rust / Soroban Smart Contracts)
 ├── 📦 equator-frontend   (Next.js / TypeScript / Tailwind CSS Frontend UI)
-└── 📦 equator-backend    (Node.js / Express / TypeScript Off-Chain Engine & Indexer)
+└── 📦 equator-backend    (NestJS / TypeScript Off-Chain Engine & Indexer)
 ```
 
 ### 1. [`equator-contracts`](https://github.com/Equator-Finance/equator-contracts) (Smart Contract Core)
@@ -144,11 +144,11 @@ equator-finance (GitHub Organization)
 ### 2. [`equator-backend`](https://github.com/Equator-Finance/equator-backend) (Off-Chain Engine & Indexer)
 * **Responsibility:** Manages off-chain communication, order book / RFQ matching, and transaction monitoring.
 * **Key Components:**
-  * `rfq-engine`: WebSockets server for real-time RFQ broadcasting between CFOs and OTC desks.
+  * `rfq`: WebSocket gateway for real-time RFQ broadcasting between CFOs and OTC desks.
   * `indexer`: Event listener monitoring Soroban RPC for contract state changes, maturity dates, and margin calls.
   * `notifications`: Alerting service (email/Telegram/push) for CFOs regarding margin calls and settlement events.
-  * `kyc-gateway`: Compliance middleware hooks (Sumsub/Persona) for institutional onboarding.
-* **Tech Stack:** Node.js, Express (or NestJS), TypeScript, PostgreSQL (Prisma), Redis, Soroban RPC Client.
+  * `kyc`: Compliance middleware hooks (Sumsub/Persona) for institutional onboarding.
+* **Tech Stack:** NestJS, TypeScript, PostgreSQL (Prisma), Redis, Soroban RPC Client.
 
 ### 3. [`equator-frontend`](https://github.com/Equator-Finance/equator-frontend) (Web Frontend Application)
 * **Responsibility:** User interfaces tailored for both Corporate Importers and OTC Market Makers.
