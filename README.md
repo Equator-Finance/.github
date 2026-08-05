@@ -2,6 +2,8 @@
 
 **A Decentralized B2B FX Forward Protocol Built on Stellar**
 
+> 🏗️ **Master Architecture Specification:** For the complete multi-repo technical architecture, sequence diagrams, state machines, and data schemas, view the [Master Architecture Specification](ARCHITECTURE.md).
+
 Equator Finance is a trust-minimized, institutional-grade marketplace for Non-Deliverable Forwards (NDFs). Built on Stellar's Soroban smart contract platform, Equator connects Emerging Market (EM) businesses with OTC liquidity desks to efficiently hedge against currency volatility.
 
 ---
@@ -130,7 +132,7 @@ equator-finance (GitHub Organization)
 └── 📦 equator-backend    (Node.js / Go Off-Chain Engine & Indexer)
 ```
 
-### 1. `equator-contracts` (Smart Contract Core)
+### 1. [`equator-contracts`](https://github.com/Equator-Finance/equator-contracts) (Smart Contract Core)
 * **Responsibility:** Contains all on-chain logic, WASM artifacts, and protocol security rules.
 * **Key Components:**
   * `escrow`: RFQ matching, dual-margin locks, NDF P&L calculations, and settlement logic.
@@ -139,7 +141,7 @@ equator-finance (GitHub Organization)
   * `tests`: Unit tests, integration tests, and Soroban environment simulations.
 * **Tech Stack:** Rust, Soroban SDK, Cargo, Makefile.
 
-### 2. `equator-backend` (Off-Chain Engine & Indexer)
+### 2. [`equator-backend`](https://github.com/Equator-Finance/equator-backend) (Off-Chain Engine & Indexer)
 * **Responsibility:** Manages off-chain communication, order book / RFQ matching, and transaction monitoring.
 * **Key Components:**
   * `rfq-engine`: WebSockets server for real-time RFQ broadcasting between CFOs and OTC desks.
@@ -148,11 +150,11 @@ equator-finance (GitHub Organization)
   * `kyc-gateway`: Compliance middleware hooks (Sumsub/Persona) for institutional onboarding.
 * **Tech Stack:** Node.js (TypeScript) or Go, PostgreSQL, Redis, Soroban RPC Client.
 
-### 3. `equator-frontend` (Web Frontend Application)
+### 3. [`equator-frontend`](https://github.com/Equator-Finance/equator-frontend) (Web Frontend Application)
 * **Responsibility:** User interfaces tailored for both Corporate Importers and OTC Market Makers.
 * **Key Components:**
   * `importer-portal`: Dashboard for CFOs to post RFQs, manage active hedges, and monitor margin health.
   * `desk-terminal`: Professional interface for OTC desks to view RFQ order flows, quote rates, and manage collateral.
   * `stellar-wallet`: Wallet connection layer supporting Freighter, Albedo, and WalletConnect.
   * `anchor-widget`: Integration with Stellar SEP-24/31 anchors for local fiat on/off-ramping.
-* **Tech Stack:** Next.js (React), TypeScript, Vanilla CSS, `@stellar/stellar-sdk`, `@stellar/freighter-api`.
+* **Tech Stack:** Next.js (React), TypeScript, Tailwind CSS, Shadcn UI, `@stellar/stellar-sdk`, `@stellar/freighter-api`.

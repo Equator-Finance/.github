@@ -2,6 +2,8 @@
 
 **A Decentralized B2B FX Forward Protocol Built on Stellar**
 
+> 🏗️ **Master Architecture Specification:** For the complete multi-repo technical architecture, sequence diagrams, state machines, and data schemas, view the [Master Architecture Specification](ARCHITECTURE.md).
+
 Equator Finance is a trust-minimized, institutional-grade marketplace for Non-Deliverable Forwards (NDFs). Built on Stellar's Soroban smart contract platform, Equator connects Emerging Market (EM) businesses with OTC liquidity desks to efficiently hedge against currency volatility.
 
 ---
@@ -155,4 +157,4 @@ equator-finance (GitHub Organization)
   * `desk-terminal`: Professional interface for OTC desks to view RFQ order flows, quote rates, and manage collateral.
   * `stellar-wallet`: Wallet connection layer supporting Freighter, Albedo, and WalletConnect.
   * `anchor-widget`: Integration with Stellar SEP-24/31 anchors for local fiat on/off-ramping.
-* **Tech Stack:** Next.js (React), TypeScript, Vanilla CSS, `@stellar/stellar-sdk`, `@stellar/freighter-api`.
+* **Tech Stack:** Next.js (React), TypeScript, Tailwind CSS, Shadcn UI, `@stellar/stellar-sdk`, `@stellar/freighter-api`.
