@@ -2,6 +2,8 @@
 
 **A Decentralized B2B FX Forward Protocol Built on Stellar**
 
+> 🤖 **AI-Native Workflow:** This organization is integrated with Stellar's official AI tools (Raven MCP Server, Stellar Agent Skills, `llms.txt`). See the [AI Development Workflow Guide](AI_WORKFLOW.md).
+
 Equator Finance is a trust-minimized, institutional-grade marketplace for Non-Deliverable Forwards (NDFs). Built on Stellar's Soroban smart contract platform, Equator connects Emerging Market (EM) businesses with OTC liquidity desks to efficiently hedge against currency volatility.
 
 ---
