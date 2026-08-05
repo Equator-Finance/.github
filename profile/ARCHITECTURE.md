@@ -9,10 +9,11 @@
 1. [System Overview & High-Level Architecture](#1-system-overview--high-level-architecture)
 2. [Technology Stack Specification](#2-technology-stack-specification)
 3. [Cross-Repository Interaction & Communication Protocols](#3-cross-repository-interaction--communication-protocols)
-4. [Phase 1 Architecture: Core NDF Escrow & Settlement Engine](#4-phase-1-architecture-core-ndf-escrow--settlement-engine)
-5. [Phase 2 Architecture: Yield Rehypothecation Engine (Capital Efficiency)](#5-phase-2-architecture-yield-rehypothecation-engine-capital-efficiency)
-6. [Phase 3 Architecture: Multi-Corridor & Platform Automation](#6-phase-3-architecture-multi-corridor--platform-automation)
-7. [Comprehensive Data Models & Schema Specifications](#7-comprehensive-data-models--schema-specifications)
+4. [Master Lifecycle Walkthrough: Detailed Step-by-Step Breakdown](#4-master-lifecycle-walkthrough-detailed-step-by-step-breakdown)
+5. [Phase 1 Architecture: Core NDF Escrow & Settlement Engine](#5-phase-1-architecture-core-ndf-escrow--settlement-engine)
+6. [Phase 2 Architecture: Yield Rehypothecation Engine (Capital Efficiency)](#6-phase-2-architecture-yield-rehypothecation-engine-capital-efficiency)
+7. [Phase 3 Architecture: Multi-Corridor & Platform Automation](#7-phase-3-architecture-multi-corridor--platform-automation)
+8. [Comprehensive Data Models & Schema Specifications](#8-comprehensive-data-models--schema-specifications)
 
 ---
 
@@ -92,36 +93,77 @@ sequenceDiagram
     participant Indexer as Event Indexer (equator-backend)
 
     %% Flow 1: Off-chain Negotiation
-    rect rgb(240, 248, 255)
-        Note over Corporate, Desk: Flow 1: Off-Chain RFQ Negotiation (WebSockets)
-        Corporate->>Backend: WS: Send RFQ (NGN/USD, $100k, 90 days)
-        Backend->>Desk: WS Broadcast: New RFQ Available
-        Desk->>Backend: WS: Submit Quote (Strike Rate = 1550 NGN/USD, Premium = 2%)
-        Backend->>Corporate: WS: Present Quote
-        Corporate->>Backend: WS: Accept Quote & Lock Terms
-    end
+    Note over Corporate, Desk: Flow 1: Off-Chain RFQ Negotiation (WebSockets)
+    Corporate->>Backend: WS: Send RFQ (NGN/USD, $100k, 90 days)
+    Backend->>Desk: WS Broadcast: New RFQ Available
+    Desk->>Backend: WS: Submit Quote (Strike Rate = 1550 NGN/USD, Premium = 2%)
+    Backend->>Corporate: WS: Present Quote
+    Corporate->>Backend: WS: Accept Quote & Lock Terms
 
     %% Flow 2: On-chain Escrow Lock
-    rect rgb(245, 255, 250)
-        Note over Corporate, Soroban: Flow 2: On-Chain Escrow Activation (Soroban RPC)
-        Corporate->>Soroban: TX: Call create_and_fund_forward(USDC Margin)
-        Desk->>Soroban: TX: Call match_and_fund_forward(USDC Margin)
-        Note over Soroban: Lock both USDC deposits in Escrow Vault
-    end
+    Note over Corporate, Soroban: Flow 2: On-Chain Escrow Activation (Soroban RPC)
+    Corporate->>Soroban: TX: Call create_and_fund_forward(USDC Margin)
+    Desk->>Soroban: TX: Call match_and_fund_forward(USDC Margin)
+    Note over Soroban: Lock both USDC deposits in Escrow Vault
 
     %% Flow 3: Indexing & Notification
-    rect rgb(255, 250, 245)
-        Note over Soroban, Corporate: Flow 3: Event Indexing & Alerting (RPC Polling)
-        Soroban-->>Indexer: Emits Event: ForwardActivated(ContractID)
-        Indexer->>Backend: Write Contract State to Postgres DB
-        Backend->>Corporate: Push Notification: "Forward Contract #104 Active"
-        Backend->>Desk: Push Notification: "Forward Contract #104 Active"
-    end
+    Note over Soroban, Corporate: Flow 3: Event Indexing & Alerting (RPC Polling)
+    Soroban-->>Indexer: Emits Event: ForwardActivated(ContractID)
+    Indexer->>Backend: Write Contract State to Postgres DB
+    Backend->>Corporate: Push Notification: "Forward Contract #104 Active"
+    Backend->>Desk: Push Notification: "Forward Contract #104 Active"
 ```
 
 ---
 
-## 4. Phase 1 Architecture: Core NDF Escrow & Settlement Engine
+## 4. Master Lifecycle Walkthrough: Detailed Step-by-Step Breakdown
+
+This section details every moving part across all 14 steps of the master protocol sequence diagram:
+
+### Negotiation Phase (Steps 1–4)
+* **Step 1: RFQ Submission (`equator-frontend` → `equator-backend`)**  
+  The Corporate Importer CFO selects the currency pair (e.g. NGN/USD), requested notional ($100,000 USDC), and contract duration (90 days). The frontend dispatches a JSON payload over WebSockets (`RFQ_SUBMIT`) to `equator-backend`.
+* **Step 2: RFQ Broadcast (`equator-backend` → Market Makers)**  
+  `equator-backend` receives the request, stores an `OPEN` RFQ record in PostgreSQL, and broadcasts the event via Redis Pub/Sub to all authenticated OTC Market Maker WebSocket connections.
+* **Step 3: OTC Desk Quote Submission (`equator-frontend` → `equator-backend`)**  
+  An OTC Market Maker reviews the order on their trading terminal and submits a binding quote (`QUOTE_SUBMIT`) containing their proposed strike rate (e.g. 1,550 NGN/USD) and forward premium.
+* **Step 4: Quote Acceptance (`equator-frontend` → `equator-backend`)**  
+  The Importer reviews incoming quotes on the CFO dashboard and accepts one (`QUOTE_ACCEPT`). `equator-backend` locks the quote state to `MATCHED` and generates a deterministic on-chain parameter hash for smart contract initialization.
+
+### Escrow & Funding Phase (Steps 5–7)
+* **Step 5: Importer Margin Locking (`equator-frontend` → `equator-contracts`)**  
+  The Importer approves a USDC allowance and signs a Soroban transaction (`create_and_fund_forward`) via their Freighter wallet. The contract locks the Importer's Initial Margin (e.g., $20,000 USDC) in the Soroban Escrow Vault.
+* **Step 6: OTC Desk Margin Locking (`equator-frontend` → `equator-contracts`)**  
+  The OTC Desk signs a matching Soroban transaction (`match_and_fund_forward`) via wallet or automated market-making script, locking their matching Initial Margin ($20,000 USDC) in the vault.
+* **Step 7: Contract Activation (`equator-contracts`)**  
+  Once both deposits are confirmed on Stellar, the Soroban contract transitions status to `Active`, locks the maturity block timestamp (Timestamp $T$), and emits a `ForwardActivated` on-chain event.
+
+### Rehypothecation Yield Phase (Step 8)
+* **Step 8: Yield Strategy Routing (`equator-contracts` → Yield Venue)**  
+  If `rehypothecation_enabled` is set to `true`, the Escrow Vault retains a liquid reserve buffer (e.g. 20% = $8,000 USDC) and invokes `YieldAdapter::deposit()` to supply the remaining 80% ($32,000 USDC) into an approved decentralized money market to accumulate interest APY during the 90-day window.
+
+### Settlement & Payout Phase (Steps 9–14)
+* **Step 9: Maturity Reached**  
+  The Stellar network reaches the contract's pre-agreed maturity block height ($T$).
+* **Step 10: Pre-Settlement Margin Recall (`equator-contracts` ← Yield Venue)**  
+  The contract calls `YieldAdapter::withdraw()` to recall the 80% USDC principal plus accrued interest yield back into the Escrow Vault prior to calculating settlement payouts.
+* **Step 11: Oracle Rate Fetching (`equator-contracts` ← Oracle Adapter)**  
+  The contract calls `OracleAdapter::get_spot_rate("NGN/USD")` to query Pyth/Reflector for the tamper-resistant exchange rate $S_T$ at maturity.
+* **Step 12: NDF P&L Calculation (`equator-contracts`)**  
+  The contract calculates the exact dollar settlement amount:
+
+```math
+\text{PnL}_{\text{Importer}} = \text{Notional}_{\text{USD}} \times \left(1 - \frac{\text{StrikeRate}}{S_T}\right)
+```
+
+* **Step 13: Importer Disbursal (`equator-contracts` → Corporate Importer)**  
+  If the Naira depreciated ($S_T > \text{StrikeRate}$), the Importer receives their Initial Margin back plus their positive NDF P&L in USDC.
+* **Step 14: OTC Desk Disbursal (`equator-contracts` → OTC Desk)**  
+  The OTC Desk receives their remaining margin balance, plus their earned forward premium and their configured share of the rehypothecated yield. The contract emits a `ForwardSettled` event, which is indexed by `equator-backend` to update database state.
+
+---
+
+## 5. Phase 1 Architecture: Core NDF Escrow & Settlement Engine
 
 Phase 1 focuses on a **pure, trust-minimized USDC settlement engine**. It eliminates all third-party protocol dependencies, delivering a rock-solid bilateral contract.
 
@@ -144,18 +186,9 @@ stateDiagram-v2
     Cancelled --> [*]
 ```
 
-### Phase 1 Execution Sequence
-1. **Contract Locking:** Both Importer and OTC Desk deposit required Initial Margin (e.g., 20% of notional) in **USDC**.
-2. **Time-Lock Window:** Funds remain securely locked in the Soroban contract until the pre-agreed maturity block timestamp.
-3. **Maturity & Oracle Trigger:** Anyone (or the `equator-backend` relayer) calls `settle_at_maturity()`.
-4. **P&L Calculation:** The contract queries the oracle feed for the real-world exchange rate $S_T$ at maturity:
-   $$\text{P\&L}_{\text{Importer}} = \text{Notional USD} \times \left(1 - \frac{K}{S_T}\right)$$
-   Where $K$ is the agreed strike rate.
-5. **Payout:** Net P&L in USDC is transferred to the winning party, and remaining initial margins are unlocked.
-
 ---
 
-## 5. Phase 2 Architecture: Yield Rehypothecation Engine (Capital Efficiency)
+## 6. Phase 2 Architecture: Yield Rehypothecation Engine (Capital Efficiency)
 
 Phase 2 introduces the **Yield Strategy Module** (`equator-contracts/contracts/yield_adapter`). Instead of collateral sitting idle in escrow for 30–90 days, Equator routes up to a configured percentage into decentralized money market yield venues.
 
@@ -190,7 +223,7 @@ graph TD
 
 ---
 
-## 6. Phase 3 Architecture: Multi-Corridor & Platform Automation
+## 7. Phase 3 Architecture: Multi-Corridor & Platform Automation
 
 Phase 3 transitions Equator from a manual bilateral tool into a fully automated multi-currency derivatives platform.
 
@@ -219,14 +252,9 @@ graph LR
     VMMonitor -->|Margin Call Warning| AutoSettle
 ```
 
-### Phase 3 Capabilities:
-1. **Automated Relayer Bot (`equator-backend/src/relayer`):** Monitors contract block timestamps and automatically executes `settle_at_maturity()` as soon as the maturity block is mined (zero-click execution for users).
-2. **Dynamic Variation Margin (VM):** Daily mark-to-market checking against oracle price feeds. If local currency depreciates beyond safety thresholds, automated margin call alerts are dispatched to the affected party.
-3. **Stellar Anchor Integration (SEP-24/31):** Embedded inside `equator-frontend`, allowing African and LATAM CFOs to fund their USDC margin directly using local bank transfers.
-
 ---
 
-## 7. Comprehensive Data Models & Schema Specifications
+## 8. Comprehensive Data Models & Schema Specifications
 
 ### A. Soroban Smart Contract Structs (`equator-contracts/contracts/escrow/src/types.rs`)
 
