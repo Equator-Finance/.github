@@ -7,3 +7,7 @@ equator-frontend/
 .DS_Store
 .vscode/
 .idea/
+
+# Media & demo videos
+media/
+demo-video/
