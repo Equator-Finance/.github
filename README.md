@@ -6,6 +6,23 @@ Equator Finance is a trust-minimized, institutional-grade marketplace for Non-De
 
 ---
 
+## 🟢 Live Testnet Demo
+
+The Phase 1 flow runs end to end on Stellar testnet.
+
+| | |
+| --- | --- |
+| **Web app** | [equator-frontend.onrender.com](https://equator-frontend.onrender.com): [importer portal](https://equator-frontend.onrender.com/importer) and [desk terminal](https://equator-frontend.onrender.com/desk) |
+| **RFQ backend** | [equator-backend-uwdv.onrender.com](https://equator-backend-uwdv.onrender.com) (NestJS, Socket.IO namespace `/rfq`) |
+| **Escrow contract** | [`CASEFKAL7EM4KTACG65TYCSGTZ3X3J7YDZR5J4236DW3BWWGTTSHSFHY`](https://stellar.expert/explorer/testnet/contract/CASEFKAL7EM4KTACG65TYCSGTZ3X3J7YDZR5J4236DW3BWWGTTSHSFHY) |
+| **Corridors** | NGN/USD, ARS/USD, COP/USD, BRL/USD |
+
+**What works today:** an importer requests a quote, desks quote live, and the importer accepts and deposits 10% USDC margin by calling `create_forward`. The desk then funds its side with `fund_desk_margin`, the backend indexer tracks the forward on-chain, and the oracle relayer settles it at maturity with `settle_forward`.
+
+**Trying it:** install [Freighter](https://www.freighter.app) and switch it to Testnet. The demo uses a testnet USDC that we issue, so the wallet needs a trustline and a balance first. Use `scripts/demo-wallet.sh` in [`equator-backend`](https://github.com/Equator-Finance/equator-backend#-testnet-demo-deployment). The services run on Render's free tier, so the first request after an idle period can take 30–60 seconds.
+
+---
+
 ## 🛑 The Problem: Emerging Market FX Frictions
 
 Corporate importers and fintechs in emerging markets (e.g., Nigeria, LATAM) earn revenue in local fiat but hold massive USD liabilities to international suppliers. 
@@ -157,7 +174,7 @@ equator-finance (GitHub Organization)
   * `desk-terminal`: Professional interface for OTC desks to view RFQ order flows, quote rates, and manage collateral.
   * `stellar-wallet`: Wallet connection layer supporting Freighter, Albedo, and WalletConnect.
   * `anchor-widget`: Integration with Stellar SEP-24/31 anchors for local fiat on/off-ramping.
-* **Tech Stack:** Next.js (React), TypeScript, Tailwind CSS, Shadcn UI, `@stellar/stellar-sdk`, `@stellar/freighter-api`.
+* **Tech Stack:** Next.js 14 (App Router), TypeScript, Tailwind CSS, Socket.IO client, `@stellar/stellar-sdk`, `@stellar/freighter-api`.
 
 ---
 
