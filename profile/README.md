@@ -12,14 +12,14 @@ The Phase 1 flow runs end to end on Stellar testnet.
 
 | | |
 | --- | --- |
-| **Web app** | [equator-frontend.onrender.com](https://equator-frontend.onrender.com): [importer portal](https://equator-frontend.onrender.com/importer) and [desk terminal](https://equator-frontend.onrender.com/desk) |
+| **Web app** | [equatorfinance.vercel.app](https://equatorfinance.vercel.app): [importer portal](https://equatorfinance.vercel.app/importer) and [desk terminal](https://equatorfinance.vercel.app/desk) |
 | **RFQ backend** | [equator-backend-uwdv.onrender.com](https://equator-backend-uwdv.onrender.com) (NestJS, Socket.IO namespace `/rfq`) |
 | **Escrow contract** | [`CASEFKAL7EM4KTACG65TYCSGTZ3X3J7YDZR5J4236DW3BWWGTTSHSFHY`](https://stellar.expert/explorer/testnet/contract/CASEFKAL7EM4KTACG65TYCSGTZ3X3J7YDZR5J4236DW3BWWGTTSHSFHY) |
 | **Corridors** | NGN/USD, ARS/USD, COP/USD, BRL/USD |
 
 **What works today:** an importer requests a quote, desks quote live, and the importer accepts and deposits 10% USDC margin by calling `create_forward`. The desk then funds its side with `fund_desk_margin`, the backend indexer tracks the forward on-chain, and the oracle relayer settles it at maturity with `settle_forward`.
 
-**Trying it:** install [Freighter](https://www.freighter.app) and switch it to Testnet. The demo uses a testnet USDC that we issue, so the wallet needs a trustline and a balance first. Use `scripts/demo-wallet.sh` in [`equator-backend`](https://github.com/Equator-Finance/equator-backend#-testnet-demo-deployment). The services run on Render's free tier, so the first request after an idle period can take 30–60 seconds.
+**Trying it:** install [Freighter](https://www.freighter.app) and switch it to Testnet. The demo uses a testnet USDC that we issue, so the wallet needs a trustline and a balance first. Use `scripts/demo-wallet.sh` in [`equator-backend`](https://github.com/Equator-Finance/equator-backend#-testnet-demo-deployment). The web app is on Vercel. The backend runs on Render's free tier, so the first live-quote connection after an idle period can take 30–60 seconds.
 
 ---
 
