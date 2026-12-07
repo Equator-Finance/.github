@@ -120,7 +120,7 @@ sequenceDiagram
 
 This section details every moving part across all 14 steps of the master protocol sequence diagram:
 
-### Negotiation Phase (Steps 1–4)
+### negotiation Phase (Steps 1–4)
 * **Step 1: RFQ Submission (`equator-frontend` → `equator-backend`)**  
   The Corporate Importer CFO selects the currency pair (e.g. NGN/USD), requested notional ($100,000 USDC), and contract duration (90 days). The frontend dispatches a JSON payload over WebSockets (`RFQ_SUBMIT`) to `equator-backend`.
 * **Step 2: RFQ Broadcast (`equator-backend` → Market Makers)**  
@@ -169,22 +169,36 @@ Phase 1 focuses on a **pure, trust-minimized USDC settlement engine**. It elimin
 
 ### Contract State Machine (`equator-contracts`)
 
+This is the lifecycle the deployed escrow implements today. `Defaulted` is reserved for Phase 3 variation-margin enforcement.
+
 ```mermaid
 stateDiagram-v2
-    [*] --> Created : Importer creates RFQ on-chain
-    Created --> Funded : OTC Desk matches & both deposit Initial Margin (USDC)
-    Created --> Cancelled : Importer cancels before Desk funding
-    
-    Funded --> Active : Both collateral deposits confirmed
-    Active --> Settling : Maturity block height reached
-    
-    Settling --> Settled : Oracle rate fetched & P&L distributed
+    [*] --> Created : create_forward (importer deposits 10% margin)
+    Created --> Active : fund_desk_margin (desk deposits matching margin)
+    Created --> Cancelled : cancel_forward (importer, refunds margin)
+
+    Active --> Settled : settle_forward (configured oracle, at/after maturity)
     Active --> Defaulted : Variation margin breached (Phase 3)
-    
+
     Settled --> [*]
     Defaulted --> [*]
     Cancelled --> [*]
 ```
+
+### Escrow Interface (implemented)
+
+| Function | Caller | Purpose |
+| --- | --- | --- |
+| `__constructor(admin, usdc_token, oracle)` | Deployer | Sets the admin, the USDC token and the settlement oracle once, at deploy time. |
+| `set_currency_pair(pair, supported)` | Admin | Allowlists a pair such as `NGN/USD`. Unlisted pairs are rejected by `create_forward`. |
+| `set_oracle(oracle)` / `set_admin(new_admin)` | Admin | Rotates the oracle or hands over admin rights. |
+| `create_forward(importer, currency_pair, notional_usd, strike_rate, importer_margin, maturity_timestamp) -> u64` | Importer | Opens a forward and pulls the importer's margin. Emits `created`. |
+| `fund_desk_margin(contract_id, market_maker, market_maker_margin)` | Desk | Deposits the desk's margin and activates the forward. Emits `activated`. |
+| `settle_forward(contract_id, settlement_rate)` | Configured oracle | Pays out the NDF P&L at or after maturity. Emits `settled`. |
+| `cancel_forward(contract_id)` | Importer | Refunds an unfunded forward. Emits `cancelled`. |
+| `get_forward`, `get_admin`, `get_usdc_token`, `get_oracle`, `is_supported_pair` | Anyone | Read-only views. |
+
+Units: USDC amounts use 7 decimals and rates use 4 decimals (`15500000` = 1550.0000). Settlement moves `notional × (S − K) / K` from the desk to the importer (or the reverse when it is negative), capped at the total locked collateral. The oracle rate must be within 10× of the strike in either direction.
 
 ---
 
@@ -278,15 +292,30 @@ pub struct ForwardContract {
     pub contract_id: u64,
     pub importer: Address,
     pub market_maker: Address,
+    pub usdc_token: Address,        // Snapshot of the contract-wide token at creation
+    pub oracle_address: Address,    // Snapshot of the oracle at creation
     pub currency_pair: String,      // e.g., "NGN/USD"
     pub notional_usd: i128,         // USDC notional amount (7 decimals)
     pub strike_rate: u128,          // Agreed rate (e.g., 15500000 = 1550.0000)
+    pub settlement_rate: u128,      // Oracle rate at settlement (0 until settled)
     pub importer_margin: i128,      // Locked USDC margin
     pub market_maker_margin: i128,  // Locked USDC margin
     pub creation_timestamp: u64,
     pub maturity_timestamp: u64,
+    pub payout_importer: i128,      // Filled in by settle_forward
+    pub payout_desk: i128,
     pub status: ContractStatus,
     pub rehypothecation_enabled: bool,
+}
+
+/// Contract-wide configuration in instance storage.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum DataKey {
+    Admin,
+    UsdcToken,
+    Oracle,
+    Pair(String), // Allowlisted currency pair
 }
 ```
 
@@ -341,48 +370,48 @@ model Quote {
   desk           User      @relation("UserQuotes", fields: [deskId], references: [id])
   strikeRate     Decimal
   premiumPercent Decimal
+  deskMarginUsd  Decimal
   status         String    // "PENDING", "ACCEPTED", "REJECTED"
   createdAt      DateTime  @default(now())
 }
 
 model OnChainContract {
   contractId         BigInt         @id
-  stellarTxHash      String         @unique
+  lastEventId        String         @unique // Soroban RPC event id of the latest indexed change
   currencyPair       String
   notionalUsd        Decimal
   strikeRate         Decimal
+  settlementRate     Decimal?
   maturityTimestamp  DateTime
   status             ContractStatus
   lastIndexedBlock   BigInt
   createdAt          DateTime       @default(now())
 }
-```
 
-### C. WebSocket RFQ Payload Specification (`equator-backend/src/rfq/types.ts`)
-
-```typescript
-// WS Message: Importer submits RFQ
-export interface ClientSubmitRFQPayload {
-  event: 'RFQ_SUBMIT';
-  data: {
-    importerAddress: string;
-    currencyPair: 'NGN/USD' | 'ARS/USD' | 'COP/USD' | 'BRL/USD';
-    notionalUsd: number;
-    maturityDays: 30 | 60 | 90;
-  };
-}
-
-// WS Message: Market Maker submits quote
-export interface DeskSubmitQuotePayload {
-  event: 'QUOTE_SUBMIT';
-  data: {
-    rfqId: string;
-    deskAddress: string;
-    strikeRate: number;
-    premiumBps: number; // basis points
-  };
+// Last ledger the indexer scanned, so it resumes after a restart.
+model IndexerCursor {
+  id         String   @id @default("singleton")
+  lastLedger BigInt
+  updatedAt  DateTime @updatedAt
 }
 ```
+
+### C. WebSocket RFQ Protocol (`equator-backend/src/rfq`)
+
+Socket.IO namespace `/rfq`. Every client event is acknowledged; failures come back as `{ status: 'ERROR', code, message }`. Clients identify with `authenticate` (or `auth: { walletAddress, role }` on the handshake) and should await the ack before reading data, because rooms and quote visibility are scoped to the wallet.
+
+| Client → server | Payload | Effect |
+| --- | --- | --- |
+| `authenticate` | `{ walletAddress, role? }` | Joins the wallet room; desks also join the desk room. |
+| `submit_rfq` | `{ importerAddress, currencyPair, notionalUsd, maturityDays }` | Stores the RFQ and sends `rfq_broadcast` to desks. |
+| `submit_quote` | `{ rfqId, deskAddress, strikeRate, premiumPercent, deskMarginUsd }` | Stores the quote and sends `quote_broadcast` to the importer and the quoting desk. |
+| `accept_quote` | `{ rfqId, quoteId }` | Marks the quote accepted and sends `contract_matched` to both parties. |
+| `escrow_created` | `{ rfqId, quoteId, contractId, txHash }` | Records the on-chain forward and relays `escrow_created` to the desk so it can fund. |
+| `get_open_rfqs` | `{}` | Returns open RFQs. Quotes are filtered so each wallet only sees its own (importers see every quote on their RFQs). |
+
+Server-only pushes from the indexer: `forward_activated` and `forward_settled`.
+
+Decimal fields (`notionalUsd`, `strikeRate`, `premiumPercent`, `deskMarginUsd`) are accepted as strings or numbers, for example `"100000.00"` and `"1550.0000"`.
 
 ---
 
